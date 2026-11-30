@@ -320,7 +320,8 @@ separate records. Reports produce one summary record followed by at most one
 | `data_set_scope` | `string` | no | Scope encoded in an exact `DSTransferSet.DataSetName`: `vcc` or `icc`. |
 | `data_set_domain` | `string` | no | Domain field carried in `DataSetName`; retained as wire evidence even when it does not affect lookup. |
 | `data_set_name` | `string` | no | Validated MMS Identifier naming the data set referenced by the transfer configuration. |
-| `start_time` | `int` | no | Nonnegative GMT-based StartTime in epoch seconds. |
+| `start_time` | `time` | no | Nonzero GMTBasedS StartTime as a Zeek timestamp in epoch seconds. |
+| `start_immediate` | `bool` | no | True when the wire StartTime is zero, directing the server to use its current time and begin condition monitoring immediately. |
 | `transfer_interval` | `int` | no | Nonnegative Interval value from the exact transfer configuration. |
 | `tle` | `int` | no | Nonnegative transfer-set TLE interval. |
 | `buffer_time` | `int` | no | Nonnegative transfer-set BufferTime interval. |
@@ -371,6 +372,17 @@ parameters through the request and direction-valid terminal record. A learned
 fields remain populated so an operator can understand the observed intent
 without treating the complete operation as trusted. Every one-octet nonzero
 Boolean TRUE encoding is standards-conformant.
+
+`DSTransferSet.StartTime` uses the following two-field representation so that
+the protocol's zero sentinel is not confused with the Unix epoch or with an
+invalid value:
+
+| `start_time` | `start_immediate` | Meaning |
+| --- | --- | --- |
+| set | `F` | A nonzero GMTBasedS value schedules condition monitoring at the logged absolute time. |
+| `-` | `T` | The wire value was zero, directing the server to use its current time and begin immediately. |
+| `-` | `-` | StartTime was missing or invalid, so no scheduling interpretation is asserted. |
+
 Successful Start state is bounded and keyed by connection, client direction,
 scope, domain, and transfer-set name. A successful duplicate Start is reported
 as a standards deviation while the original active parameters remain intact.

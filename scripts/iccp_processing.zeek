@@ -2599,7 +2599,12 @@ function add_ds_transfer_parameters(rec: TransferInfo,
         rec$data_set_domain = parameters$data_set_domain;
     if ( parameters?$data_set_name )
         rec$data_set_name = parameters$data_set_name;
-    if ( parameters?$start_time ) rec$start_time = parameters$start_time;
+    if ( parameters?$start_time )
+        {
+        rec$start_immediate = parameters$start_time == 0;
+        if ( ! rec$start_immediate )
+            rec$start_time = double_to_time(parameters$start_time);
+        }
     if ( parameters?$transfer_interval )
         rec$transfer_interval = parameters$transfer_interval;
     if ( parameters?$tle ) rec$tle = parameters$tle;

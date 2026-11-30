@@ -180,7 +180,8 @@ export {
         data_set_scope: string &log &optional;
         data_set_domain: string &log &optional;
         data_set_name: string &log &optional;
-        start_time: int &log &optional;
+        start_time: time &log &optional;
+        start_immediate: bool &log &optional;
         transfer_interval: int &log &optional;
         tle: int &log &optional;
         buffer_time: int &log &optional;
