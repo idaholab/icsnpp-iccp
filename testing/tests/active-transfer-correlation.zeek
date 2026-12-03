@@ -2,7 +2,7 @@
 # @TEST-DOC: direction-invalid, and post-Stop InformationReports without
 # @TEST-DOC: treating ambiguous or absent capture context as a violation.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut action outcome transfer_set_scope transfer_set_domain transfer_set_name transfer_state report_access report_correlation data_set_scope data_set_domain data_set_name block_data critical report_by_exception ack_required provenance < iccp_transfers.log | grep '^active_report' > output
 # @TEST-EXEC: btest-diff output
 # @TEST-EXEC: zeek-cut action outcome list_scope list_domain list_name data_set_name conformance conformance_reasons < iccp_transfers.log | grep '^start.confirmed_duplicate_start' > lifecycle
@@ -11,8 +11,6 @@
 # @TEST-EXEC: btest-diff anomalies
 
 module ICCP;
-
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 
 event ICCP::transfer_report_anomaly_v2(
     c: connection, is_orig: bool, association_kind: string,
@@ -66,11 +64,8 @@ function learn_transfer_type_in_domain(c: connection, invoke_id: int,
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 1, domain, name] =
             "DSTransferSet";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, invoke_id, 6, 1, domain, name,
-        0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, invoke_id, 6, 0, "", "", 0, 0, "", "DSTransferSet");
+    ICCP::test_gva_request(c, T, invoke_id, 1, domain, name);
+    ICCP::test_gva_response(c, F, invoke_id, "DSTransferSet");
     }
 
 function learn_transfer_type(c: connection, invoke_id: int, name: string)
@@ -85,11 +80,8 @@ function learn_reverse_transfer_type(c: connection, invoke_id: int,
     ICCP::configured_variable_types[
         c$id$orig_h, c$id$resp_h, 1, "CONTROL_CENTER_B", name] =
             "DSTransferSet";
-    event ICCP::mms_variable_type_message(
-        c, F, 0, invoke_id, 6, 1, "CONTROL_CENTER_B", name,
-        0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, T, 1, invoke_id, 6, 0, "", "", 0, 0, "", "DSTransferSet");
+    ICCP::test_gva_request(c, F, invoke_id, 1, "CONTROL_CENTER_B", name);
+    ICCP::test_gva_response(c, T, invoke_id, "DSTransferSet");
     }
 
 function transfer_values(enabled: bool): vector of int

@@ -16,21 +16,6 @@ module ICCP_TYPES;
 import spicy;
 import ICCP_MMS_TYPES;
 
-# Association classification is deliberately evidence-based. TCP/102, an ACSE
-# association, or an ICCP-relevant MMS service alone is not sufficient evidence
-# to label a connection as TASE.2.
-public type AssociationKind = enum {
-    UNKNOWN = 0,
-    MMS = 1,
-    TASE2 = 2
-};
-
-public type EndpointRole = enum {
-    UNKNOWN = 0,
-    ORIGINATOR = 1,
-    RESPONDER = 2
-};
-
 public type Operation = enum {
     UNKNOWN = 0,
     GET_NAME_LIST = 1,
@@ -54,80 +39,6 @@ public type ObjectCategory = enum {
     INFORMATION_MESSAGE = 4,
     TASE2_VERSION = 5
 };
-
-public type Validity = enum {
-    VALID = 0,
-    HELD = 1,
-    SUSPECT = 2,
-    NOT_VALID = 3
-};
-
-public type ValueSource = enum {
-    TELEMETERED = 0,
-    CALCULATED = 1,
-    ENTERED = 2,
-    ESTIMATED = 3
-};
-
-public type NormalValue = enum {
-    NORMAL = 0,
-    ABNORMAL = 1
-};
-
-public type TimestampQuality = enum {
-    VALID = 0,
-    INVALID = 1
-};
-
-public function dataFlagsValidity(flags: uint8): Validity {
-    return cast<Validity>((flags & 0x30) >> 4);
-}
-
-public function dataFlagsSource(flags: uint8): ValueSource {
-    return cast<ValueSource>((flags & 0x0c) >> 2);
-}
-
-public function dataFlagsNormalValue(flags: uint8): NormalValue {
-    return cast<NormalValue>((flags & 0x02) >> 1);
-}
-
-public function dataFlagsTimestampQuality(flags: uint8): TimestampQuality {
-    return cast<TimestampQuality>(flags & 0x01);
-}
-
-public function dataFlagsHaveReservedBits(flags: uint8): bool {
-    return (flags & 0xc0) != 0;
-}
-
-public function classifyAssociation(
-    hasPresentationProfile: bool,
-    hasAcseAssociation: bool,
-    hasMmsNegotiation: bool,
-    hasTase2Evidence: bool
-): AssociationKind {
-    if (
-        ! hasPresentationProfile ||
-        ! hasAcseAssociation ||
-        ! hasMmsNegotiation
-    )
-        return AssociationKind::UNKNOWN;
-
-    if (hasTase2Evidence)
-        return AssociationKind::TASE2;
-
-    return AssociationKind::MMS;
-}
-
-public function associationRole(apduTag: uint64): EndpointRole {
-    switch (apduTag) {
-        case 0:
-            return EndpointRole::ORIGINATOR;
-        case 1:
-            return EndpointRole::RESPONDER;
-        default:
-            return EndpointRole::UNKNOWN;
-    }
-}
 
 public function objectCategory(
     scope: uint64,
@@ -201,7 +112,7 @@ public function isTase2ObjectEvidenceForMms(
     );
 }
 
-# Callers must gate this candidate mapping on AssociationKind::TASE2 before
+# Callers must establish TASE.2 association evidence before
 # exposing it as an ICCP operation.
 public function operationForMms(
     pduType: ICCP_MMS_TYPES::TopLevelPDU,

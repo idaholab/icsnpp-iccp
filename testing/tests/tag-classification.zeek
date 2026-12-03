@@ -4,23 +4,19 @@
 # @TEST-DOC: two-component Tag_Value wire shape. Validate lifecycle failures,
 # @TEST-DOC: malformed flags, incomplete evidence, scope, and direction.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
-# @TEST-EXEC: zeek-cut classification outcome invoke_id object_scope object_domain object_name named_type variable_count data_count tag_value tag_state tag_reason result_count success_count failure_count error_class error_code < iccp_controls.log > output
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
+# @TEST-EXEC: zeek-cut classification outcome invoke_id object_scope object_domain object_name named_type variable_count data_count tag_value tag_state tag_reason result_count success_count failure_count error_class error_code < iccp_controls.log | sort -s -k3,3n > output
 # @TEST-EXEC: btest-diff output
 
 module ICCP;
-
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 
 function learn_tag_type(c: connection, invoke_id: int, scope: count,
                         domain: string, object_name: string)
     {
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, scope, domain, object_name] = "Tag_Value";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, invoke_id, 6, scope, domain, object_name, 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, invoke_id, 6, 0, "", "", 0, 0, "", "Tag_Value");
+    ICCP::test_gva_request(c, T, invoke_id, scope, domain, object_name);
+    ICCP::test_gva_response(c, F, invoke_id, "Tag_Value");
     }
 
 function set_tag_request(c: connection, invoke_id: int, scope: count,
@@ -35,9 +31,10 @@ function set_tag_request(c: connection, invoke_id: int, scope: count,
     integers[1] = 0;
     event ICCP::mms_control_value_shape_v4(
         c, T, 2, "", 0, 0.0, choices, raws, integers);
-    event ICCP::mms_control_request_deferred(
-        c, T, invoke_id, scope, domain, object_name,
-        variable_count, data_count, 3);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, invoke_id, scope, domain, object_name, variable_count, data_count, 3,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     }
 
 function write_response(c: connection, is_orig: bool, invoke_id: int,
@@ -76,9 +73,9 @@ function get_tag_response(c: connection, is_orig: bool, invoke_id: int,
     event ICCP::mms_control_read_value_shape_v1(
         c, is_orig, 1, invoke_id, 4, |flags_raw| + |reason|,
         choices, raws, integers);
-    event ICCP::mms_control_read_response_deferred(
-        c, is_orig, invoke_id, result_count, failure_count,
-        choice, "", 0);
+    event ICCP::mms_transfer_support_value_message(
+        c, is_orig, 1, invoke_id, 4, 0, "", "", result_count, failure_count,
+        choice, "", 2, 4, 10, 0, 0, reason, "");
     }
 
 event zeek_init() &priority=-5

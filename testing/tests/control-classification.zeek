@@ -2,23 +2,19 @@
 # @TEST-DOC: setpoint Writes to Operate classifications. Shape-only, wrong
 # @TEST-DOC: width, and multi-value writes remain generic candidates.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut classification outcome invoke_id object_name named_type integer_value floating_value < iccp_controls.log > output
 # @TEST-EXEC: btest-diff output
 
 module ICCP;
-
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 
 function learn_control_type(c: connection, invoke_id: int,
                             object_name: string, named_type: string)
     {
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 0, "", object_name] = named_type;
-    event ICCP::mms_variable_type_message(
-        c, T, 0, invoke_id, 6, 0, "", object_name, 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, invoke_id, 6, 0, "", "", 0, 0, "", named_type);
+    ICCP::test_gva_request(c, T, invoke_id, 0, "", object_name);
+    ICCP::test_gva_response(c, F, invoke_id, named_type);
     }
 
 function control_request(c: connection, invoke_id: int, object_name: string,
@@ -28,9 +24,10 @@ function control_request(c: connection, invoke_id: int, object_name: string,
     {
     event ICCP::mms_control_value_shape_v3(
         c, T, choice, raw, integer_value, floating_value);
-    event ICCP::mms_control_request_deferred(
-        c, T, invoke_id, 0, "", object_name,
-        variable_count, data_count, 1);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, invoke_id, 0, "", object_name, variable_count, data_count, 1,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     }
 
 function control_response(c: connection, invoke_id: int,

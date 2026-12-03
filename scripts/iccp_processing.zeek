@@ -33,10 +33,6 @@ export {
     ## exchange has described that object.
     option configured_variable_types:
         table[addr, addr, count, string, string] of string = table();
-
-    ## Test-only adapter for scripts that raise the legacy coarse GVA event
-    ## directly. Packet-driven production learning always uses mms_gva_message_v3.
-    option legacy_gva_direct_event_compatibility = F;
 }
 
 global iccp_logging_eligible: set[string];
@@ -1712,20 +1708,6 @@ function finish_deferred_control_read_response(
             "", -1, context$provenance);
     }
 
-event mms_control_read_response_deferred(
-    c: connection, is_orig: bool, invoke_id: int,
-    result_count: count, failure_count: count,
-    first_result_choice: count, first_result_raw: string,
-    first_integer_value: int)
-    {
-    # Preserve the historical direct-event API.  Direct script callers have
-    # no parser marker and therefore do not require an immutable deferred
-    # snapshot; all evidence is already present when this event runs.
-    finish_control_read_response(
-        c, is_orig, invoke_id, result_count, failure_count,
-        first_result_choice, first_result_raw, first_integer_value);
-    }
-
 event mms_control_read_response_deferred_v2(
     c: connection, is_orig: bool, invoke_id: int,
     result_count: count, failure_count: count,
@@ -2219,30 +2201,6 @@ function process_control_request_deferred(
         invoke_id, object_name == "" ? "" : control_scope_name(object_scope),
         object_domain, object_name, variable_count, data_count,
         data_node_count);
-    }
-
-event ICCP::mms_control_request_deferred(
-    c: connection, is_orig: bool, invoke_id: int,
-    object_scope: count, object_domain: string, object_name: string,
-    variable_count: count, data_count: count, data_node_count: count)
-    {
-    process_control_request_deferred(
-        c, is_orig, invoke_id, object_scope, object_domain, object_name,
-        variable_count, data_count, data_node_count,
-        mms_parser_sequence(c, is_orig), mms_policy_generation(c),
-        mms_provenance(c, is_orig));
-    }
-
-event ICCP::mms_control_request_deferred_v2(
-    c: connection, is_orig: bool, invoke_id: int,
-    object_scope: count, object_domain: string, object_name: string,
-    variable_count: count, data_count: count, data_node_count: count,
-    parser_sequence: count, provenance: string)
-    {
-    process_control_request_deferred(
-        c, is_orig, invoke_id, object_scope, object_domain, object_name,
-        variable_count, data_count, data_node_count,
-        parser_sequence, mms_policy_generation(c), provenance);
     }
 
 event ICCP::mms_control_request_deferred_v3(
@@ -4269,8 +4227,7 @@ function process_gva_response(
     deletable_present: bool, mms_deletable: bool, type_resolved: bool,
     unresolved_type_name_count: count,
     observed: TypeDescriptionSignature, type_raw: string,
-    type_node_count: count, type_maximum_depth: count,
-    legacy_compatibility: bool)
+    type_node_count: count, type_maximum_depth: count)
     {
     local request_is_orig = ! is_orig;
     if ( [c$uid, request_is_orig, key] !in pending_variable_types )
@@ -4302,8 +4259,7 @@ function process_gva_response(
 
     # GetVariableAccessAttributes-Response carries an inline TypeDescription,
     # never a standardized type name. Exact names therefore come only from
-    # explicit operator configuration; legacy event parameters are retained
-    # for ABI compatibility but are deliberately not trusted here.
+    # explicit operator configuration.
     if ( ! supported_tase2_variable_type(configured_type) )
         {
         if ( configured_type != "" )
@@ -4325,18 +4281,6 @@ function process_gva_response(
         }
 
     local expected = expected_tase2_type_signature(configured_type);
-    if ( legacy_compatibility )
-        {
-        # Direct script tests historically supplied no recursive response
-        # evidence. This explicit, test-only mode models a conformant response;
-        # packet-driven parser delivery never enters this path.
-        observed = expected;
-        deletable_present = T;
-        mms_deletable = F;
-        type_resolved = T;
-        unresolved_type_name_count = 0;
-        }
-
     discovery = add_gva_type_description_fields(
         discovery, observed, mms_deletable, type_raw,
         type_node_count, type_maximum_depth);
@@ -4386,14 +4330,14 @@ function process_gva_message(
     unresolved_type_name_count: count,
     observed: TypeDescriptionSignature, type_raw: string,
     type_node_count: count, type_maximum_depth: count,
-    provenance: count, legacy_compatibility: bool)
+    provenance: count)
     {
     # Recovered/inferred parser output remains available through evidence
     # events, but it cannot create, contradict, or revoke trusted exact state.
     # A terminal response still retires an opposite-direction verified request
     # so truncated recovery cannot leak correlation state or poison invoke
     # reuse.
-    if ( ! legacy_compatibility && provenance != 1 )
+    if ( provenance != 1 )
         {
         retire_untrusted_gva_response(c, is_orig, pdu_type, invoke_id);
         return;
@@ -4421,7 +4365,7 @@ function process_gva_message(
     process_gva_response(
         c, is_orig, invoke_id, key, deletable_present, mms_deletable,
         type_resolved, unresolved_type_name_count, observed, type_raw,
-        type_node_count, type_maximum_depth, legacy_compatibility);
+        type_node_count, type_maximum_depth);
     }
 
 event ICCP::mms_gva_message_v3(
@@ -4443,20 +4387,7 @@ event ICCP::mms_gva_message_v3(
         c, is_orig, pdu_type, invoke_id, object_scope, object_domain,
         object_name, deletable_present, mms_deletable, type_resolved,
         unresolved_type_name_count, observed, type_raw, type_node_count,
-        type_maximum_depth, provenance, F);
-    }
-
-event ICCP::mms_variable_type_message(
-    c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
-    service_tag: count, object_scope: count, object_domain: string,
-    object_name: string, type_choice: count, named_type_scope: count,
-    named_type_domain: string, named_type_name: string)
-    {
-    if ( ! legacy_gva_direct_event_compatibility || service_tag != 6 ) return;
-    local observed = empty_type_description_signature();
-    process_gva_message(
-        c, is_orig, pdu_type, invoke_id, object_scope, object_domain,
-        object_name, pdu_type == 1, F, T, 0, observed, "", 0, 0, 0, T);
+        type_maximum_depth, provenance);
     }
 
 function is_transfer_support_value(name: string): bool
@@ -7949,11 +7880,13 @@ event ICCP::mms_error_message(
     additional_code: int, additional_description: string) &priority=-30
     {
     if ( pdu_type == 2 && invoke_id >= 0 )
+        {
         delete invalid_confirmed_invokes[
             c$uid, ! is_orig, int_to_count(invoke_id)];
         update_directional_processing_state(
             c$uid, ! is_orig, int_to_count(invoke_id),
             PROCESSING_INVALID_CONFIRMED, F);
+        }
     }
 
 event ICCP::mms_conclude_result_v1(

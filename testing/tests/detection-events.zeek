@@ -10,6 +10,8 @@
 # @TEST-EXEC: test ! -e iccp_controls.log
 # @TEST-EXEC: test ! -e iccp_errors.log
 
+module ICCP;
+
 redef ICCP::enable_iccp_log = F;
 redef ICCP::enable_iccp_objects_log = F;
 redef ICCP::enable_iccp_transfers_log = F;
@@ -92,12 +94,16 @@ event zeek_init() &priority=-5
         c, T, T, 0, T, 12, 51, 6, 0, T, 4, "", "",
         0, "", "Supported_Features", 1, T, 0, "", "", 0, 0, "",
         0, 0, 0, 0, 0, 0, 0, 0, 0.0, "", 0);
-    event ICCP::mms_control_request_deferred(
-        c, T, 52, 1, "BILATERAL", "SETPOINT", 1, 1, 3);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 52, 1, "BILATERAL", "SETPOINT", 1, 1, 3,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     event ICCP::mms_control_message(
         c, F, 1, 52, 5, 0, "", "", 0, 0, 0, 1, 0, 1);
-    event ICCP::mms_control_request_deferred(
-        c, T, 55, 0, "", "REJECTED_WRITE", 1, 1, 1);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 55, 0, "", "REJECTED_WRITE", 1, 1, 1,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     event ICCP::mms_error_message(c, F, 2, 55, -1, 7, 3, -1, "");
 
     # A one-octet advertisement with only GetNameList (tag 1) enabled makes a

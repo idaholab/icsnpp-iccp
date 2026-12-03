@@ -4,13 +4,12 @@
 # @TEST-DOC: failure, ConfirmedError, direction, width, scope, and invoke-reuse
 # @TEST-DOC: handling without promoting incomplete evidence.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut classification outcome invoke_id object_scope object_domain object_name named_type variable_count integer_value result_count success_count failure_count error_class error_code < iccp_controls.log > output
 # @TEST-EXEC: btest-diff output
 
 module ICCP;
 
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 redef ICCP::max_pending_controls = 1;
 
 function learn_select_type(c: connection, invoke_id: int, scope: count,
@@ -19,11 +18,8 @@ function learn_select_type(c: connection, invoke_id: int, scope: count,
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, scope, domain, object_name] =
             "SBO_CheckBackName";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, invoke_id, 6, scope, domain, object_name, 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, invoke_id, 6, 0, "", "", 0, 0, "",
-        "SBO_CheckBackName");
+    ICCP::test_gva_request(c, T, invoke_id, scope, domain, object_name);
+    ICCP::test_gva_response(c, F, invoke_id, "SBO_CheckBackName");
     }
 
 function select_request(c: connection, is_orig: bool, invoke_id: int,
