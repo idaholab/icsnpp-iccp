@@ -2,7 +2,7 @@
 # @TEST-DOC: MMS negotiation state, candidate operation mapping, and parsing a
 # @TEST-DOC: valid service even when every advertised capability bit is clear.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut layer association_kind endpoint_role operation transfer_kind invoke_id service_tag object_scope object_domain object_name object_category name_model domain_kind bilateral_domain value_type standardized_value conformance_blocks point_type state_value integer_value floating_value validity value_source normal_value timestamp_quality timestamp_value cov_value < iccp.log > output
 # @TEST-EXEC: btest-diff output
 # @TEST-EXEC: zeek-cut observation_kind association_kind operation invoke_id object_scope object_domain object_name object_category name_model domain_kind bilateral_domain value_type standardized_value conformance_blocks point_type state_value integer_value floating_value validity value_source normal_value timestamp_quality timestamp_value cov_value < iccp_objects.log > objects
@@ -14,7 +14,6 @@
 # @TEST-EXEC: zeek-cut action list_name named_type < iccp_transfers.log | grep '^type_discovery' > types
 # @TEST-EXEC: btest-diff types
 
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 redef ICCP::require_tase2_output_qualification = F;
 
 event zeek_init() &priority=-5
@@ -106,16 +105,12 @@ event zeek_init() &priority=-5
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 1, "CONTROL_CENTER_B", "MW_FLOW"] =
             "Data_RealQTimeTag";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 60, 6, 1, "CONTROL_CENTER_B", "MW_FLOW",
-        0, 0, "", "");
+    ICCP::test_gva_request(c, T, 60, 1, "CONTROL_CENTER_B", "MW_FLOW");
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 1, "CONTROL_CENTER_B",
         "MW_WRONG_ORDER"] =
             "Data_RealQTimeTag";
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 60, 6, 0, "", "", 0, 0, "",
-        "Data_RealQTimeTag");
+    ICCP::test_gva_response(c, F, 60, "Data_RealQTimeTag");
     event ICCP::mms_message(
         c, T, T, 0, T, 24, 12, 4, 0, T, 2, "", "",
         0, "", "", 0, F,
@@ -132,15 +127,11 @@ event zeek_init() &priority=-5
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 1, "CONTROL_CENTER_B", "MW_WIDE_REAL"] =
             "Data_RealQ";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 63, 6, 1, "CONTROL_CENTER_B", "MW_WRONG_ORDER",
-        0, 0, "", "");
+    ICCP::test_gva_request(c, T, 63, 1, "CONTROL_CENTER_B", "MW_WRONG_ORDER");
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 1, "CONTROL_CENTER_B", "BREAKER_STATE"] =
             "Data_State";
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 63, 6, 0, "", "", 0, 0, "",
-        "Data_RealQTimeTag");
+    ICCP::test_gva_response(c, F, 63, "Data_RealQTimeTag");
     event ICCP::mms_message(
         c, T, T, 0, T, 24, 13, 4, 0, T, 2, "", "",
         0, "", "", 0, F,
@@ -158,11 +149,8 @@ event zeek_init() &priority=-5
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 1, "CONTROL_CENTER_B", "MW_REPORT"] =
             "Data_RealQ";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 64, 6, 1, "CONTROL_CENTER_B", "MW_WIDE_REAL",
-        0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 64, 6, 0, "", "", 0, 0, "", "Data_RealQ");
+    ICCP::test_gva_request(c, T, 64, 1, "CONTROL_CENTER_B", "MW_WIDE_REAL");
+    ICCP::test_gva_response(c, F, 64, "Data_RealQ");
     event ICCP::mms_message(
         c, T, T, 0, T, 24, 15, 4, 0, T, 2, "", "",
         0, "", "", 0, F,
@@ -175,11 +163,8 @@ event zeek_init() &priority=-5
         0, "", "", 0, 2,
         "\x87\x09\x0b\x40\x24\x00\x00\x00\x00\x00\x00\x84\x02\x00\x2a",
         0, 0, 0, 2, 7, 4, 0, 0, 10.0, "\x00\x2a", 0);
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 61, 6, 1, "CONTROL_CENTER_B", "BREAKER_STATE",
-        0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 61, 6, 0, "", "", 0, 0, "", "Data_State");
+    ICCP::test_gva_request(c, T, 61, 1, "CONTROL_CENTER_B", "BREAKER_STATE");
+    ICCP::test_gva_response(c, F, 61, "Data_State");
     event ICCP::mms_message(
         c, T, T, 0, T, 24, 14, 4, 0, T, 2, "", "",
         0, "", "", 0, F,
@@ -211,11 +196,8 @@ event zeek_init() &priority=-5
         0, "", "", 0, F,
         0, "", "", 0, 2, "", 2, 1700000000, 42,
         4, 7, 4, 5, 0, 15.0, "\x00\x2a", 1700000000);
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 62, 6, 1, "CONTROL_CENTER_B", "MW_REPORT",
-        0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 62, 6, 0, "", "", 0, 0, "", "Data_RealQ");
+    ICCP::test_gva_request(c, T, 62, 1, "CONTROL_CENTER_B", "MW_REPORT");
+    ICCP::test_gva_response(c, F, 62, "Data_RealQ");
     event ICCP::mms_point_value_shape_v2(c, F, 0, 5, 2, 0);
     event ICCP::mms_message(
         c, F, T, 3, T, 13, -1, 0, 0, T, 8, "", "",

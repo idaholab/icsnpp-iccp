@@ -1,0 +1,2 @@
+dir=T pdu=0 invoke=2 targets=1 values=1 raw=1 original=1 truncated=F results=0 provenance=1
+dir=F pdu=1 invoke=2 targets=0 values=0 raw=0 original=0 truncated=F results=1 provenance=1

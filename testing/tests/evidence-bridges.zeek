@@ -51,10 +51,11 @@ event zeek_init() &priority=-5
     local strings: vector of string = vector("", "", "long-value");
     local no_successes: vector of bool;
     local no_errors: vector of int;
-    event ICCP::mms_write_evidence_v1(
+    event ICCP::mms_write_evidence_v2(
         c, T, 0, 20, 0, 1, "CONTROL_CENTER_B", "SETPOINT_A",
         T, 3, 3, target_scopes, target_domains, target_names,
-        choices, raws, integers, floats, booleans, strings,
+        choices, raws, vector(1, 1, 10), vector(F, F, F),
+        integers, floats, booleans, strings,
         0, no_successes, no_errors, 1);
 
     local no_counts: vector of count;
@@ -66,25 +67,25 @@ event zeek_init() &priority=-5
     # Public event consumers must remain safe if another Zeek script emits
     # internally inconsistent vectors.  Summary success/failure totals are
     # intentionally omitted because the declared result count is unverifiable.
-    event ICCP::mms_write_evidence_v1(
+    event ICCP::mms_write_evidence_v2(
         c, F, 1, 21, 0, 0, "", "", F, 0, 0,
         no_counts, no_strings, no_strings, no_counts, no_strings,
-        no_integers, no_floats, no_booleans, no_strings,
+        no_counts, no_booleans, no_integers, no_floats, no_booleans, no_strings,
         3, vector(T), vector(-1), 1);
     local mismatched_errors: vector of int = vector(-1, -1, -1);
     mismatched_errors[0] = 7;
     mismatched_errors[1] = 8;
     mismatched_errors[2] = 9;
-    event ICCP::mms_write_evidence_v1(
+    event ICCP::mms_write_evidence_v2(
         c, F, 1, 22, 0, 0, "", "", F, 0, 0,
         no_counts, no_strings, no_strings, no_counts, no_strings,
-        no_integers, no_floats, no_booleans, no_strings,
+        no_counts, no_booleans, no_integers, no_floats, no_booleans, no_strings,
         1, vector(F, F, F), mismatched_errors, 1);
 
-    event ICCP::mms_write_evidence_v1(
+    event ICCP::mms_write_evidence_v2(
         c, F, 1, 20, 0, 0, "", "", F, 0, 0,
         no_counts, no_strings, no_strings, no_counts, no_strings,
-        no_integers, no_floats, no_booleans, no_strings,
+        no_counts, no_booleans, no_integers, no_floats, no_booleans, no_strings,
         3, vector(T, F, T), vector(-1, 7, -1), 1);
 
     event ICCP::mms_type_description_evidence_v1(

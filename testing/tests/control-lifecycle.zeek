@@ -5,6 +5,8 @@
 # @TEST-EXEC: zeek-cut classification outcome invoke_id object_scope object_domain object_name variable_count data_count data_node_count result_count success_count failure_count error_class error_class_code error_code provenance < iccp_controls.log > output
 # @TEST-EXEC: btest-diff output
 
+module ICCP;
+
 redef ICCP::require_tase2_output_qualification = F;
 
 event zeek_init() &priority=-5
@@ -27,34 +29,48 @@ event zeek_init() &priority=-5
         0, "", "", 0, F, 0, "", "", 0, 0, "", 0, 0, 0,
         0, 0, 0, 0, 0, 0.0, "", 0);
 
-    event ICCP::mms_control_request_deferred(c, T, 40, 1, "BILATERAL",
-                                             "SETPOINT", 1, 1, 3);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 40, 1, "BILATERAL", "SETPOINT", 1, 1, 3,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     event ICCP::mms_control_message(c, F, 1, 40, 5, 0, "", "",
                                     0, 0, 0, 1, 1, 0);
-    event ICCP::mms_control_request_deferred(c, T, 41, 0, "", "",
-                                             2, 2, 4);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 41, 0, "", "", 2, 2, 4,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     event ICCP::mms_control_message(c, F, 1, 41, 5, 0, "", "",
                                     0, 0, 0, 2, 1, 1);
-    event ICCP::mms_control_request_deferred(c, T, 42, 0, "", "",
-                                             1, 1, 1);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 42, 0, "", "", 1, 1, 1,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     event ICCP::mms_control_message(c, T, 1, 42, 5, 0, "", "",
                                     0, 0, 0, 1, 1, 0);
     event ICCP::mms_control_message(c, F, 1, 42, 5, 0, "", "",
                                     0, 0, 0, 1, 1, 0);
     event ICCP::mms_control_message(c, F, 1, 99, 5, 0, "", "",
                                     0, 0, 0, 1, 1, 0);
-    event ICCP::mms_control_request_deferred(c, T, 43, 0, "", "FIRST",
-                                             1, 1, 1);
-    event ICCP::mms_control_request_deferred(c, T, 43, 0, "", "LATEST",
-                                             1, 1, 2);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 43, 0, "", "FIRST", 1, 1, 1,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 43, 0, "", "LATEST", 1, 1, 2,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     event ICCP::mms_control_message(c, F, 1, 43, 5, 0, "", "",
                                     0, 0, 0, 1, 1, 0);
-    event ICCP::mms_control_request_deferred(c, T, 44, 0, "", "REJECTED",
-                                             1, 1, 1);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 44, 0, "", "REJECTED", 1, 1, 1,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     event ICCP::mms_error_message(c, T, 2, 44, -1, 7, 3, -1, "");
     event ICCP::mms_error_message(c, F, 2, 44, -1, 7, 3, -1, "");
-    event ICCP::mms_control_request_deferred(c, T, 45, 0, "", "ABORTED",
-                                             1, 1, 1);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 45, 0, "", "ABORTED", 1, 1, 1,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     event ICCP::acse_message(c, F, T, 4, "", -1, 1, 2,
                             F, 0, F, F, 0);
     event ICCP::mms_control_message(c, F, 1, 45, 5, 0, "", "",

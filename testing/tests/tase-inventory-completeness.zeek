@@ -2,7 +2,7 @@
 # @TEST-DOC: Event_Code_Detected transfer-support variable. TASE policy must
 # @TEST-DOC: reject digit-leading identifiers without hiding generic MMS.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut object_name point_type state_value validity value_source normal_value timestamp_quality standardized_value < iccp_objects.log | grep -E '^(STATE_Q|BAD_STATE_Q)' > output
 # @TEST-EXEC: zeek-cut action outcome invoke_id list_domain list_name named_type event_code_detected result_raw < iccp_transfers.log | grep -E '^(type_discovery|event_code_detected)' > inventory
 # @TEST-EXEC: btest-diff output
@@ -10,17 +10,13 @@
 
 module ICCP;
 
-redef ICCP::legacy_gva_direct_event_compatibility = T;
-
 function learn_type(c: connection, invoke_id: int, object_name: string,
                     named_type: string)
     {
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 0, "", object_name] = named_type;
-    event ICCP::mms_variable_type_message(
-        c, T, 0, invoke_id, 6, 0, "", object_name, 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, invoke_id, 6, 0, "", "", 0, 0, "", named_type);
+    ICCP::test_gva_request(c, T, invoke_id, 0, "", object_name);
+    ICCP::test_gva_response(c, F, invoke_id, named_type);
     }
 
 function read_request(c: connection, invoke_id: int, object_name: string)
@@ -31,11 +27,11 @@ function read_request(c: connection, invoke_id: int, object_name: string)
         0, 0, 0, 0, 0, 0.0, "", 0);
     }
 
-function read_state_q(c: connection, invoke_id: int, object_name: string,
-                      state_raw: string, marker: string)
+function read_state_q(c: connection, invoke_id: int, state_raw: string,
+                      flags_raw: string, marker: string)
     {
     local choices: vector of count = vector(4, 4);
-    local raws: vector of string = vector(state_raw, "\x00\x36");
+    local raws: vector of string = vector(state_raw, flags_raw);
     local integers: vector of int = vector(-1, -1);
     integers[0] = 0;
     integers[1] = 0;
@@ -48,7 +44,7 @@ function read_state_q(c: connection, invoke_id: int, object_name: string,
     event ICCP::mms_message(
         c, F, T, 1, T, 32, invoke_id, 4, 0, T, 2, "", "",
         0, "", "", 0, F, 0, "", "", 0, 2, marker, 0, 0, 0,
-        2, 4, 4, 0, 0, 0.0, "\x00\x36", 0);
+        2, 4, 4, 0, 0, 0.0, flags_raw, 0);
     }
 
 function event_code(c: connection, invoke_id: int, domain: string,
@@ -91,11 +87,20 @@ event zeek_init() &priority=-5
 
     learn_type(c, 10, "STATE_Q", "Data_StateQ");
     read_request(c, 20, "STATE_Q");
-    read_state_q(c, 20, "STATE_Q", "\x00\xc0", "state-q");
+    read_state_q(c, 20, "\x00\xc0", "\x00\x36", "state-q");
 
     learn_type(c, 11, "BAD_STATE_Q", "Data_StateQ");
     read_request(c, 21, "BAD_STATE_Q");
-    read_state_q(c, 21, "BAD_STATE_Q", "\x01\xc0", "bad-state-q");
+    read_state_q(c, 21, "\x01\xc0", "\x00\x36", "bad-state-q");
+
+    read_request(c, 22, "STATE_Q");
+    read_state_q(c, 22, "\x00\xc0", "\x00\x00", "state-q-valid");
+    read_request(c, 23, "STATE_Q");
+    read_state_q(c, 23, "\x00\xc0", "\x00\x15", "state-q-held");
+    read_request(c, 24, "STATE_Q");
+    read_state_q(c, 24, "\x00\xc0", "\x00\x2a", "state-q-suspect");
+    read_request(c, 25, "STATE_Q");
+    read_state_q(c, 25, "\x00\xc0", "\x00\x3f", "state-q-invalid");
 
     # The valid event code is decoded; a three-octet integer is rejected.
     event_code(c, 30, "CONTROL_CENTER_B", "\x07", 7);

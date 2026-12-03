@@ -101,12 +101,18 @@ event zeek_init() &priority=-5
         0, "", "", 0, F, 0, "", "", 0, 0, "",
         0, 0, 0, 0, 0, 0, 0, 0, 0.0, "", 0);
 
-    event ICCP::mms_control_request_deferred(c, T, 10, 0, "", "WRITE1",
-                                             1, 1, 1);
-    event ICCP::mms_control_request_deferred(c, T, 11, 0, "", "WRITE2",
-                                             1, 1, 1);
-    event ICCP::mms_control_request_deferred(c, T, 10, 0, "", "WRITE_REUSED",
-                                             1, 1, 2);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 10, 0, "", "WRITE1", 1, 1, 1,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 11, 0, "", "WRITE2", 1, 1, 1,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 10, 0, "", "WRITE_REUSED", 1, 1, 2,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
 
     # One confirmed definition fills known-list state; the next is refused.
     event ICCP::mms_transfer_set_message(

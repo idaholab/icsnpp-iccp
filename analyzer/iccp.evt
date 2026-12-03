@@ -893,25 +893,6 @@ on ICCP_MMS::ProvenancedMMSpdu::%done if (
 );
 
 on ICCP_MMS::ProvenancedMMSpdu::%done if (
-    self.pdu.semanticDecoded && self.pdu.serviceTag == 6 &&
-    (cast<uint64>(self.pdu.pduType) == 0 ||
-     cast<uint64>(self.pdu.pduType) == 1)
-) -> event ICCP::mms_variable_type_message(
-    $conn,
-    $is_orig,
-    cast<uint64>(self.pdu.pduType),
-    self.pdu.invokeId,
-    self.pdu.serviceTag,
-    self.pdu.objectScope,
-    self.pdu.objectDomain,
-    self.pdu.firstIdentifier,
-    self.pdu.typeChoice,
-    self.pdu.typeNameScope,
-    self.pdu.typeNameDomain,
-    self.pdu.typeNameItem
-);
-
-on ICCP_MMS::ProvenancedMMSpdu::%done if (
     self.pdu.semanticDecoded && self.pdu.serviceTag == 4 &&
     (cast<uint64>(self.pdu.pduType) == 0 ||
      cast<uint64>(self.pdu.pduType) == 1)

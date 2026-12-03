@@ -10,6 +10,8 @@
 # @TEST-EXEC: zeek-cut layer message_type association_kind operation invoke_id < iccp.log > output
 # @TEST-EXEC: btest-diff output
 
+module ICCP;
+
 redef ICCP::enable_iccp_transfers_log = F;
 redef ICCP::enable_iccp_controls_log = F;
 redef ICCP::enable_iccp_errors_log = F;
@@ -61,6 +63,8 @@ event zeek_init() &priority=-5
         vector(1), vector("BILATERAL"), vector("MW_FLOW"),
         no_counts, no_ints, no_strings);
     event ICCP::mms_error_message(c, F, 2, 99, -1, 2, 1, -1, "disabled");
-    event ICCP::mms_control_request_deferred(c, T, 32, 0, "", "WRITE",
-                                             1, 1, 1);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, 32, 0, "", "WRITE", 1, 1, 1,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     }

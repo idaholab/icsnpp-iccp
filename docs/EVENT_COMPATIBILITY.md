@@ -15,12 +15,11 @@ value.
 
 ## Versioned Events
 
-- `ICCP::mms_write_evidence_v2` is the authoritative parser-produced write
-  event. It adds per-value original lengths and truncation flags. Every v2
-  event also dispatches `ICCP::mms_write_evidence_v1` exactly once with the
-  same bounded raw prefixes, preserving legacy packet subscribers. Direct v1
-  callers remain supported and adapt into v2 with inferred length metadata;
-  bridge guards prevent either direction from recursively redispatching.
+- `ICCP::mms_write_evidence_v2` is the parser-produced Write event. It
+  carries bounded raw prefixes, per-value original lengths, and truncation
+  flags.
+- `ICCP::mms_gva_message_v3` supplies the complete inline TypeDescription
+  and provenance used for GetVariableAccessAttributes correlation.
 - `ICCP::mms_information_report_results_v3` is the parser-produced report
   event. It adds per-result original lengths and truncation flags. It dispatches
   the existing v2 event after storing exact metadata, preserving existing v2
@@ -30,6 +29,6 @@ value.
   control and transfer-support consumers without changing their legacy event
   signatures.
 
-No public event was removed in Phase 3. Legacy aggregate events continue to be
-emitted where existing consumers depend on them, but any raw MMS data strings
-they carry are bounded prefixes rather than complete unbounded values.
+The deferred control request and Read response events are internal policy
+callbacks. Analyzer code captures their correlation context before scheduling
+them.

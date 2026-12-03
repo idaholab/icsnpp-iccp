@@ -504,21 +504,6 @@ export {
         component_raws: vector of string,
         component_integer_values: vector of int
     );
-    # Historical script-level response hook and its immutable parser-policy
-    # companion.  The latter prevents later PDUs from changing correlation or
-    # provenance while the exact response shape is awaiting deferred use.
-    global mms_control_read_response_deferred: event(
-        c: connection, is_orig: bool, invoke_id: int,
-        result_count: count, failure_count: count,
-        first_result_choice: count, first_result_raw: string,
-        first_integer_value: int
-    );
-    global mms_control_read_response_deferred_v2: event(
-        c: connection, is_orig: bool, invoke_id: int,
-        result_count: count, failure_count: count,
-        first_result_choice: count, first_result_raw: string,
-        first_integer_value: int, context: MMSControlReadProcessingContext
-    );
     global mms_identify_message_v2: event(
         c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
         vendor_name: string, model_name: string, revision: string,
@@ -670,25 +655,6 @@ export {
         component_raws: vector of string,
         component_integer_values: vector of int
     );
-    global mms_write_evidence_v1: event(
-        c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
-        access_choice: count, selector_scope: count,
-        selector_domain: string, selector_name: string,
-        target_count_known: bool, target_count: count, value_count: count,
-        target_scopes: vector of count,
-        target_domains: vector of string,
-        target_names: vector of string,
-        value_choices: vector of count,
-        value_raws: vector of string,
-        value_integer_values: vector of int,
-        value_floating_values: vector of double,
-        value_boolean_values: vector of bool,
-        value_string_values: vector of string,
-        result_count: count,
-        result_successes: vector of bool,
-        result_errors: vector of int,
-        provenance: count
-    );
     global mms_write_evidence_v2: event(
         c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
         access_choice: count, selector_scope: count,
@@ -718,26 +684,6 @@ export {
         first_result_integer_value: int,
         first_result_floating_value: double,
         provenance: count
-    );
-    # Compatibility entry points used by script-level consumers. Parser
-    # delivery uses v3 so deferred processing also carries the immutable
-    # association generation that queued it.
-    global mms_control_request_deferred: event(
-        c: connection, is_orig: bool, invoke_id: int,
-        object_scope: count, object_domain: string, object_name: string,
-        variable_count: count, data_count: count, data_node_count: count
-    );
-    global mms_control_request_deferred_v2: event(
-        c: connection, is_orig: bool, invoke_id: int,
-        object_scope: count, object_domain: string, object_name: string,
-        variable_count: count, data_count: count, data_node_count: count,
-        parser_sequence: count, provenance: string
-    );
-    global mms_control_request_deferred_v3: event(
-        c: connection, is_orig: bool, invoke_id: int,
-        object_scope: count, object_domain: string, object_name: string,
-        variable_count: count, data_count: count, data_node_count: count,
-        parser_sequence: count, policy_generation: count, provenance: string
     );
     global mms_transfer_control_message: event(
         c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
@@ -773,12 +719,6 @@ export {
         data_set_component_raws: vector of string,
         data_set_component_integer_values: vector of int,
         provenance: count
-    );
-    global mms_variable_type_message: event(
-        c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
-        service_tag: count, object_scope: count, object_domain: string,
-        object_name: string, type_choice: count, named_type_scope: count,
-        named_type_domain: string, named_type_name: string
     );
     global mms_variable_type_message_v2: event(
         c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
@@ -972,3 +912,19 @@ export {
         c: connection, reason: string, provenance: string
     );
 }
+
+# Preserve response correlation and provenance until deferred processing.
+global mms_control_read_response_deferred_v2: event(
+    c: connection, is_orig: bool, invoke_id: int,
+    result_count: count, failure_count: count,
+    first_result_choice: count, first_result_raw: string,
+    first_integer_value: int, context: MMSControlReadProcessingContext
+);
+
+# Carry the association generation captured when processing was queued.
+global mms_control_request_deferred_v3: event(
+    c: connection, is_orig: bool, invoke_id: int,
+    object_scope: count, object_domain: string, object_name: string,
+    variable_count: count, data_count: count, data_node_count: count,
+    parser_sequence: count, policy_generation: count, provenance: string
+);

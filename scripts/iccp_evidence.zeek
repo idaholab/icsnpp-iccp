@@ -46,8 +46,6 @@ type PendingWriteEvidence: record {
 global pending_write_evidence:
     table[string, bool, count] of PendingWriteEvidence;
 global invalid_write_evidence_invokes: set[string, bool, count];
-global write_v1_to_v2_adapters: table[string, bool, count, int] of count;
-global write_v2_to_v1_adapters: table[string, bool, count, int] of count;
 global evidence_acse_lifecycle_spdu: table[string, bool] of count
     &read_expire=association_state_timeout;
 global evidence_session_cleanup_spdu: table[string, bool] of count
@@ -442,57 +440,6 @@ function add_write_value(
     return rec;
     }
 
-# Deliver v2 evidence to legacy v1 subscribers. Bridge counters distinguish
-# generated compatibility events from direct callers so both versions remain
-# valid entry points without recursively adapting each other.
-event ICCP::mms_write_evidence_v2(
-    c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
-    access_choice: count, selector_scope: count,
-    selector_domain: string, selector_name: string,
-    target_count_known: bool, target_count: count, value_count: count,
-    target_scopes: vector of count,
-    target_domains: vector of string,
-    target_names: vector of string,
-    value_choices: vector of count,
-    value_raws: vector of string,
-    value_raw_lengths: vector of count,
-    value_raw_truncated: vector of bool,
-    value_integer_values: vector of int,
-    value_floating_values: vector of double,
-    value_boolean_values: vector of bool,
-    value_string_values: vector of string,
-    result_count: count,
-    result_successes: vector of bool,
-    result_errors: vector of int,
-    provenance: count) &priority=20
-    {
-    if ( [c$uid, is_orig, pdu_type, invoke_id] in
-         write_v1_to_v2_adapters )
-        {
-        if ( write_v1_to_v2_adapters[
-                 c$uid, is_orig, pdu_type, invoke_id] == 1 )
-            delete write_v1_to_v2_adapters[
-                c$uid, is_orig, pdu_type, invoke_id];
-        else
-            --write_v1_to_v2_adapters[
-                c$uid, is_orig, pdu_type, invoke_id];
-        return;
-        }
-
-    if ( [c$uid, is_orig, pdu_type, invoke_id] !in
-         write_v2_to_v1_adapters )
-        write_v2_to_v1_adapters[
-            c$uid, is_orig, pdu_type, invoke_id] = 0;
-    ++write_v2_to_v1_adapters[c$uid, is_orig, pdu_type, invoke_id];
-    event ICCP::mms_write_evidence_v1(
-        c, is_orig, pdu_type, invoke_id, access_choice, selector_scope,
-        selector_domain, selector_name, target_count_known, target_count,
-        value_count, target_scopes, target_domains, target_names,
-        value_choices, value_raws, value_integer_values,
-        value_floating_values, value_boolean_values, value_string_values,
-        result_count, result_successes, result_errors, provenance);
-    }
-
 event ICCP::mms_write_evidence_v2(
     c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
     access_choice: count, selector_scope: count,
@@ -768,66 +715,6 @@ event ICCP::mms_write_evidence_v2(
         retire_write_evidence(c$uid, request_is_orig, key);
         clear_invalid_write_evidence(c$uid, request_is_orig, key);
         }
-    }
-
-## Compatibility adapter for direct v1 callers. Packet-derived v2 events also
-## dispatch v1 once for legacy subscribers while preserving exact metadata in
-## the v2 processing path.
-event ICCP::mms_write_evidence_v1(
-    c: connection, is_orig: bool, pdu_type: count, invoke_id: int,
-    access_choice: count, selector_scope: count,
-    selector_domain: string, selector_name: string,
-    target_count_known: bool, target_count: count, value_count: count,
-    target_scopes: vector of count,
-    target_domains: vector of string,
-    target_names: vector of string,
-    value_choices: vector of count,
-    value_raws: vector of string,
-    value_integer_values: vector of int,
-    value_floating_values: vector of double,
-    value_boolean_values: vector of bool,
-    value_string_values: vector of string,
-    result_count: count,
-    result_successes: vector of bool,
-    result_errors: vector of int,
-    provenance: count) &priority=20
-    {
-    if ( [c$uid, is_orig, pdu_type, invoke_id] in
-         write_v2_to_v1_adapters )
-        {
-        if ( write_v2_to_v1_adapters[
-                 c$uid, is_orig, pdu_type, invoke_id] == 1 )
-            delete write_v2_to_v1_adapters[
-                c$uid, is_orig, pdu_type, invoke_id];
-        else
-            --write_v2_to_v1_adapters[
-                c$uid, is_orig, pdu_type, invoke_id];
-        return;
-        }
-
-    local raw_lengths: vector of count;
-    local raw_truncated: vector of bool;
-    local index: count = 0;
-    while ( index < |value_raws| )
-        {
-        raw_lengths[index] = |value_raws[index]|;
-        raw_truncated[index] =
-            |value_raws[index]| > max_logged_result_raw_bytes;
-        ++index;
-        }
-    if ( [c$uid, is_orig, pdu_type, invoke_id] !in
-         write_v1_to_v2_adapters )
-        write_v1_to_v2_adapters[
-            c$uid, is_orig, pdu_type, invoke_id] = 0;
-    ++write_v1_to_v2_adapters[c$uid, is_orig, pdu_type, invoke_id];
-    event ICCP::mms_write_evidence_v2(
-        c, is_orig, pdu_type, invoke_id, access_choice, selector_scope,
-        selector_domain, selector_name, target_count_known, target_count,
-        value_count, target_scopes, target_domains, target_names,
-        value_choices, value_raws, raw_lengths, raw_truncated,
-        value_integer_values, value_floating_values, value_boolean_values,
-        value_string_values, result_count, result_successes, result_errors,
-        provenance);
     }
 
 event ICCP::mms_type_description_evidence_v1(

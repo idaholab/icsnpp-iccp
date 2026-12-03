@@ -3,13 +3,11 @@
 # @TEST-DOC: state is isolated, errors clear pending state, and later fully
 # @TEST-DOC: correlated discovery activates only explicit site mappings.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut uid action outcome list_name named_type < iccp_transfers.log > output
 # @TEST-EXEC: btest-diff output
 
 module ICCP;
-
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 
 function establish_tase2(c: connection)
     {
@@ -69,68 +67,42 @@ event zeek_init() &priority=-5
     ICCP::configured_variable_types[c$id$resp_h, c$id$orig_h, 0, "", "PointH"] =
         "Not_TASE2";
 
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 30, 6, 0, "", "PointA", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 30, 6, 0, "", "PointB", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 30, 6, 0, "", "", 0, 0, "", "Data_Real");
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 30, 6, 0, "", "PointA", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 30, 6, 0, "", "", 0, 0, "", "Data_RealQ");
+    ICCP::test_gva_request(c, T, 30, 0, "", "PointA");
+    ICCP::test_gva_request(c, T, 30, 0, "", "PointB");
+    ICCP::test_gva_response(c, F, 30, "Data_Real");
+    ICCP::test_gva_request(c, T, 30, 0, "", "PointA");
+    ICCP::test_gva_response(c, F, 30, "Data_RealQ");
 
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 31, 6, 0, "", "PointC", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, T, 1, 31, 6, 0, "", "", 0, 0, "", "Data_State");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 31, 6, 0, "", "", 0, 0, "", "Data_State");
+    ICCP::test_gva_request(c, T, 31, 0, "", "PointC");
+    ICCP::test_gva_response(c, T, 31, "Data_State");
+    ICCP::test_gva_response(c, F, 31, "Data_State");
 
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 32, 6, 0, "", "PointD", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        other, F, 1, 32, 6, 0, "", "", 0, 0, "", "Data_Discrete");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 32, 6, 0, "", "", 0, 0, "", "Data_Discrete");
+    ICCP::test_gva_request(c, T, 32, 0, "", "PointD");
+    ICCP::test_gva_response(other, F, 32, "Data_Discrete");
+    ICCP::test_gva_response(c, F, 32, "Data_Discrete");
 
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 33, 6, 0, "", "PointE", 0, 0, "", "");
+    ICCP::test_gva_request(c, T, 33, 0, "", "PointE");
     event ICCP::mms_error_message(c, F, 2, 33, -1, 7, 3, -1, "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 33, 6, 0, "", "", 0, 0, "", "Data_RealQ");
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 34, 6, 0, "", "PointA", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 34, 6, 0, "", "", 0, 0, "", "Data_Discrete");
+    ICCP::test_gva_response(c, F, 33, "Data_RealQ");
+    ICCP::test_gva_request(c, T, 34, 0, "", "PointA");
+    ICCP::test_gva_response(c, F, 34, "Data_RealQ");
 
     # A same-direction error is not a valid terminal for the request.
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 35, 6, 0, "", "PointF", 0, 0, "", "");
+    ICCP::test_gva_request(c, T, 35, 0, "", "PointF");
     event ICCP::mms_error_message(c, T, 2, 35, -1, 7, 3, -1, "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 35, 6, 0, "", "", 0, 0, "", "Data_Real");
+    ICCP::test_gva_response(c, F, 35, "Data_Real");
 
     # A response before its request is unmatched and cannot poison fresh state.
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 36, 6, 0, "", "", 0, 0, "", "Data_RealQ");
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 36, 6, 0, "", "PointG", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 36, 6, 0, "", "", 0, 0, "", "Data_RealQ");
+    ICCP::test_gva_response(c, F, 36, "Data_RealQ");
+    ICCP::test_gva_request(c, T, 36, 0, "", "PointG");
+    ICCP::test_gva_response(c, F, 36, "Data_RealQ");
 
     # Address-form requests and unsupported named types cannot teach state.
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 37, 6, 0, "", "PointH", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 37, 6, 0, "", "", 0, 0, "", "Not_TASE2");
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 38, 6, 0, "", "", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 38, 6, 0, "", "", 0, 0, "", "Data_Real");
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 39, 6, 0, "", "PointI", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 39, 6, 0, "", "", 0, 0, "", "Data_Real");
+    ICCP::test_gva_request(c, T, 37, 0, "", "PointH");
+    ICCP::test_gva_response(c, F, 37, "Not_TASE2");
+    ICCP::test_gva_request(c, T, 38, 0, "", "");
+    ICCP::test_gva_response(c, F, 38, "Data_Real");
+    ICCP::test_gva_request(c, T, 39, 0, "", "PointI");
+    ICCP::test_gva_response(c, F, 39, "Data_Real");
     event connection_state_remove(c);
     }

@@ -3,14 +3,13 @@
 # @TEST-DOC: Domain not learned by bootstrap. The opposite endpoint and an
 # @TEST-DOC: otherwise unverified name remain private/unknown and alert.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT > alerts
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT > alerts
 # @TEST-EXEC: zeek-cut is_orig object_scope object_domain object_name name_model domain_kind bilateral_domain < iccp.log | grep '^.*ATTR_' > objects
 # @TEST-EXEC: btest-diff alerts
 # @TEST-EXEC: btest-diff objects
 
 module ICCP;
 
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 redef ICCP::enable_iccp_objects_log = F;
 redef ICCP::enable_iccp_transfers_log = F;
 redef ICCP::enable_iccp_controls_log = F;
@@ -58,10 +57,8 @@ function learn_type(c: connection, invoke_id: int, scope: count,
     {
     configured_variable_types[
         c$id$resp_h, c$id$orig_h, scope, domain, object_name] = named_type;
-    event ICCP::mms_variable_type_message(
-        c, T, 0, invoke_id, 6, scope, domain, object_name, 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, invoke_id, 6, 0, "", "", 0, 0, "", named_type);
+    ICCP::test_gva_request(c, T, invoke_id, scope, domain, object_name);
+    ICCP::test_gva_response(c, F, invoke_id, named_type);
     }
 
 function probe(c: connection, request_is_orig: bool, invoke_id: int,

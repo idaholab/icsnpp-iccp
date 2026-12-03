@@ -2,7 +2,7 @@
 # @TEST-DOC: profile, inspection, named-list report correlation, lifecycle
 # @TEST-DOC: state, and standardized IM_Transfer_Set Boolean Start/Stop.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut action outcome invoke_id list_scope list_domain list_name variable_count first_variable_scope first_variable_domain first_variable_name deletable delete_scope number_matched number_deleted result_count failure_count known_list provenance < iccp_transfers.log > output
 # @TEST-EXEC: btest-diff output
 # @TEST-EXEC: zeek-cut action outcome invoke_id conformance conformance_reasons < iccp_transfers.log | grep '^define.*confirmed_existing_name' > duplicates
@@ -11,8 +11,6 @@
 # @TEST-EXEC: btest-diff pairs
 # @TEST-EXEC: zeek-cut action outcome invoke_id list_scope list_domain list_name first_variable_scope first_variable_domain first_variable_name timestamp_value < iccp_transfers.log | grep -E '^(next_transfer_set|transfer_set_name|transfer_timestamp|read_report_ack_value|read_report_nack_value)' > support
 # @TEST-EXEC: btest-diff support
-
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 
 event zeek_init() &priority=-5
     {
@@ -183,15 +181,12 @@ event zeek_init() &priority=-5
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 1, "CONTROL_CENTER_B", "TS_TYPED"] =
             "DSTransferSet";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 40, 6, 1, "CONTROL_CENTER_B", "TS_TYPED",
-        0, 0, "", "");
+    ICCP::test_gva_request(c, T, 40, 1, "CONTROL_CENTER_B", "TS_TYPED");
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 1, "CONTROL_CENTER_B",
         "DSConditions_Detected"] =
             "DSConditions";
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 40, 6, 0, "", "", 0, 0, "", "DSTransferSet");
+    ICCP::test_gva_response(c, F, 40, "DSTransferSet");
     event ICCP::mms_ds_transfer_set_message_v1(
         c, T, 0, 41, 5, 0, 1, "CONTROL_CENTER_B", "TS_TYPED", 1, 1, 2,
         vector(2, 5, 5, 5, 5, 5, 4, 3, 3, 3, 3, 3, 5),
@@ -204,11 +199,8 @@ event zeek_init() &priority=-5
     event ICCP::mms_transfer_control_message(
         c, F, 1, 41, 5, 0, 0, "", "", 0, 0, 0, F,
         0, 0, F, F, 1, 1, 0);
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 42, 6, 1, "CONTROL_CENTER_B", "DSConditions_Detected",
-        0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 42, 6, 0, "", "", 0, 0, "", "DSConditions");
+    ICCP::test_gva_request(c, T, 42, 1, "CONTROL_CENTER_B", "DSConditions_Detected");
+    ICCP::test_gva_response(c, F, 42, "DSConditions");
 
     event ICCP::mms_transfer_support_value_message(
         c, T, 0, 50, 4, 1, "CONTROL_CENTER_B",

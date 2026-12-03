@@ -1,13 +1,11 @@
 # @TEST-DOC: Validate supported DSTransferSet Start/Stop parameters,
 # @TEST-DOC: propagation onto replies, and fail-closed malformed candidates.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut action outcome invoke_id list_scope list_domain list_name named_type data_set_scope data_set_domain data_set_name start_time start_immediate transfer_interval tle buffer_time integrity_check conditions condition_mask block_data critical report_by_exception all_changes_reported enabled event_code_requested conformance conformance_reasons provenance < iccp_transfers.log | grep -v '^type_discovery' > output
 # @TEST-EXEC: btest-diff output
 # @TEST-EXEC: grep '^anomaly' .stdout > anomalies
 # @TEST-EXEC: btest-diff anomalies
-
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 
 event ICCP::dst_transfer_set_anomaly(
     c: connection, is_orig: bool, association_kind: string,
@@ -104,14 +102,10 @@ event zeek_init() &priority=-5
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 0, "", "TS_VCC"] =
             "DSTransferSet";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 1, 6, 1, "CONTROL_CENTER_B", "TS_TYPED", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 1, 6, 0, "", "", 0, 0, "", "DSTransferSet");
-    event ICCP::mms_variable_type_message(
-        c, T, 0, 2, 6, 0, "", "TS_VCC", 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, 2, 6, 0, "", "", 0, 0, "", "DSTransferSet");
+    ICCP::test_gva_request(c, T, 1, 1, "CONTROL_CENTER_B", "TS_TYPED");
+    ICCP::test_gva_response(c, F, 1, "DSTransferSet");
+    ICCP::test_gva_request(c, T, 2, 0, "", "TS_VCC");
+    ICCP::test_gva_response(c, F, 2, "DSTransferSet");
 
     # Exact Start Transfer: external-event request makes EventCode meaningful.
     event ICCP::mms_ds_transfer_set_message_v1(

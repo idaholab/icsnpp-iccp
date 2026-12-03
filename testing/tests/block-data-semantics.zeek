@@ -1,15 +1,13 @@
 # @TEST-DOC: Validate the IEC 60870-6-503 BlockData header/rule matrix without
 # @TEST-DOC: claiming that opaque blocked member contents were decoded.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut action outcome transfer_set_name report_access report_correlation < iccp_transfers.log | grep '^active_report' > output
 # @TEST-EXEC: btest-diff output
 # @TEST-EXEC: grep '^block-anomaly' .stdout > anomalies
 # @TEST-EXEC: btest-diff anomalies
 
 module ICCP;
-
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 
 event ICCP::transfer_report_anomaly_v2(
     c: connection, is_orig: bool, association_kind: string,
@@ -62,10 +60,8 @@ function start_block(c: connection, invoke: int, type_invoke: int,
     {
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 1, domain, transfer] = "DSTransferSet";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, type_invoke, 6, 1, domain, transfer, 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, type_invoke, 6, 0, "", "", 0, 0, "", "DSTransferSet");
+    ICCP::test_gva_request(c, T, type_invoke, 1, domain, transfer);
+    ICCP::test_gva_response(c, F, type_invoke, "DSTransferSet");
 
     local values: vector of int;
     values[0] = 1; values[1] = 1700000000; values[2] = 60;

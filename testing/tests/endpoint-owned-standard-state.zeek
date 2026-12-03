@@ -4,7 +4,7 @@
 # @TEST-DOC: IEC 60870-6-802 point/control objects with AA-specific scope stay
 # @TEST-DOC: generic even when an operator configured a matching named type.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT
 # @TEST-EXEC: zeek-cut is_orig classification outcome invoke_id object_scope object_name named_type integer_value < iccp_controls.log | awk '$4 >= 40' > controls
 # @TEST-EXEC: btest-diff controls
 # @TEST-EXEC: zeek-cut is_orig action outcome list_name first_variable_name known_list < iccp_transfers.log | awk '$2 == "report_value"' > lists
@@ -15,8 +15,6 @@
 # @TEST-EXEC: btest-diff points
 
 module ICCP;
-
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 
 function establish_tase2(c: connection)
     {
@@ -48,12 +46,8 @@ function learn_named_type(c: connection, request_is_orig: bool,
     local peer = request_is_orig ? c$id$orig_h : c$id$resp_h;
     ICCP::configured_variable_types[
         server, peer, scope, domain, object_name] = named_type;
-    event ICCP::mms_variable_type_message(
-        c, request_is_orig, 0, invoke_id, 6,
-        scope, domain, object_name, 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, ! request_is_orig, 1, invoke_id, 6,
-        0, "", "", 0, 0, "", named_type);
+    ICCP::test_gva_request(c, request_is_orig, invoke_id, scope, domain, object_name);
+    ICCP::test_gva_response(c, ! request_is_orig, invoke_id, named_type);
     }
 
 function control_request(c: connection, request_is_orig: bool,
@@ -62,9 +56,10 @@ function control_request(c: connection, request_is_orig: bool,
     {
     event ICCP::mms_control_value_shape_v3(
         c, request_is_orig, 5, "\x01", integer_value, 0.0);
-    event ICCP::mms_control_request_deferred(
-        c, request_is_orig, invoke_id, scope, domain, object_name,
-        1, 1, 1);
+    event ICCP::mms_control_request_deferred_v3(
+        c, request_is_orig, invoke_id, scope, domain, object_name, 1, 1, 1,
+        mms_parser_sequence(c, request_is_orig), mms_policy_generation(c),
+        mms_provenance(c, request_is_orig));
     event ICCP::mms_control_message(
         c, ! request_is_orig, 1, invoke_id, 5, 0, "", "",
         0, 0, 0, 1, 1, 0);

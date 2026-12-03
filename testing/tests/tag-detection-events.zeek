@@ -3,12 +3,11 @@
 # @TEST-DOC: failures retain the stable Write alert; candidates do not gain a
 # @TEST-DOC: trusted control-specific alert.
 #
-# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT > output
+# @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek ${SCRIPTS}/gva-fixtures.zeek %INPUT > output
 # @TEST-EXEC: btest-diff output
 
 module ICCP;
 
-redef ICCP::legacy_gva_direct_event_compatibility = T;
 redef ICCP::enable_iccp_log = F;
 redef ICCP::enable_iccp_objects_log = F;
 redef ICCP::enable_iccp_transfers_log = F;
@@ -45,10 +44,8 @@ function learn_tag_type(c: connection, invoke_id: int, object_name: string)
     {
     ICCP::configured_variable_types[
         c$id$resp_h, c$id$orig_h, 0, "", object_name] = "Tag_Value";
-    event ICCP::mms_variable_type_message(
-        c, T, 0, invoke_id, 6, 0, "", object_name, 0, 0, "", "");
-    event ICCP::mms_variable_type_message(
-        c, F, 1, invoke_id, 6, 0, "", "", 0, 0, "", "Tag_Value");
+    ICCP::test_gva_request(c, T, invoke_id, 0, "", object_name);
+    ICCP::test_gva_response(c, F, invoke_id, "Tag_Value");
     }
 
 function set_tag_request(c: connection, invoke_id: int, object_name: string)
@@ -59,8 +56,10 @@ function set_tag_request(c: connection, invoke_id: int, object_name: string)
     event ICCP::mms_control_value_shape_v4(
         c, T, 2, "", 0, 0.0, vector(4, 10),
         vector("\x05\x20", "test"), integers);
-    event ICCP::mms_control_request_deferred(
-        c, T, invoke_id, 0, "", object_name, 1, 1, 3);
+    event ICCP::mms_control_request_deferred_v3(
+        c, T, invoke_id, 0, "", object_name, 1, 1, 3,
+        mms_parser_sequence(c, T), mms_policy_generation(c),
+        mms_provenance(c, T));
     }
 
 function write_failure_result(c: connection, invoke_id: int)
