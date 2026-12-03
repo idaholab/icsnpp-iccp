@@ -7949,11 +7949,13 @@ event ICCP::mms_error_message(
     additional_code: int, additional_description: string) &priority=-30
     {
     if ( pdu_type == 2 && invoke_id >= 0 )
+        {
         delete invalid_confirmed_invokes[
             c$uid, ! is_orig, int_to_count(invoke_id)];
         update_directional_processing_state(
             c$uid, ! is_orig, int_to_count(invoke_id),
             PROCESSING_INVALID_CONFIRMED, F);
+        }
     }
 
 event ICCP::mms_conclude_result_v1(
