@@ -2,7 +2,7 @@
 # @TEST-DOC: propagation onto replies, and fail-closed malformed candidates.
 #
 # @TEST-EXEC: zeek -b ${PACKAGE}/__load__.zeek %INPUT
-# @TEST-EXEC: zeek-cut action outcome invoke_id list_scope list_domain list_name named_type data_set_scope data_set_domain data_set_name start_time transfer_interval tle buffer_time integrity_check conditions condition_mask block_data critical report_by_exception all_changes_reported enabled event_code_requested conformance conformance_reasons provenance < iccp_transfers.log | grep -v '^type_discovery' > output
+# @TEST-EXEC: zeek-cut action outcome invoke_id list_scope list_domain list_name named_type data_set_scope data_set_domain data_set_name start_time start_immediate transfer_interval tle buffer_time integrity_check conditions condition_mask block_data critical report_by_exception all_changes_reported enabled event_code_requested conformance conformance_reasons provenance < iccp_transfers.log | grep -v '^type_discovery' > output
 # @TEST-EXEC: btest-diff output
 # @TEST-EXEC: grep '^anomaly' .stdout > anomalies
 # @TEST-EXEC: btest-diff anomalies
@@ -146,6 +146,18 @@ event zeek_init() &priority=-5
     event ICCP::mms_transfer_control_message(
         c, F, 1, 12, 5, 0, 0, "", "", 0, 0, 0, F,
         0, 0, F, F, 1, 1, 0);
+
+    # A zero GMTBasedS StartTime is the protocol sentinel for using the
+    # server's current time and beginning condition monitoring immediately.
+    local immediate_timing = ds_integer_values(60);
+    immediate_timing[1] = 0;
+    local immediate_raws = ds_component_raws("\x03\xa8", "\xff");
+    immediate_raws[1] = "\x00";
+    event ICCP::mms_ds_transfer_set_message_v1(
+        c, T, 0, 13, 5, 0, 1, "CONTROL_CENTER_B", "TS_TYPED", 1, 1, 2,
+        choices, immediate_raws, immediate_timing, data_set_choices,
+        vector("\x00", "IGNORED", "DATA_SET"), data_set_values, 0);
+    event ICCP::mms_error_message(c, F, 2, 13, -1, 7, 3, -1, "");
 
     # Wrong unused-bit count, negative interval, malformed ObjectName, and a
     # VCC-scoped transfer variable all remain visible but are never promoted.
